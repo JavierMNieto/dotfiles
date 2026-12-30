@@ -46,7 +46,7 @@ Limitation: host Git config copy applies to local Dev Containers; remote environ
 
 ## Claude settings
 
-`claude/settings.json` is the only Claude configuration this repository tracks. `install.sh` merges it into `~/.claude/settings.json` key by key: an object key (`env`, `permissions`, `extraKnownMarketplaces`, `enabledPlugins`, `modelSettings`, `pluginConfigs`, `worktree`) is merged one level down, a scalar or a list is set, and every other key already in the file is kept. The file is written through a temp file, never replaced wholesale; `python3` is used, falling back to `jq`. The rest of `~/.claude` is Claude Code's own (credentials, history, projects, plugins) and is not touched.
+`claude/settings.json` is the only Claude configuration this repository tracks. `install.sh` merges it into `~/.claude/settings.json` key by key: an object key (`env`, `permissions`, `extraKnownMarketplaces`, `enabledPlugins`, `modelSettings`, `pluginConfigs`, `worktree`) is merged one level down (`pluginConfigs` at every level, so a plugin option set on one machine is kept), a scalar or a list is set, and every other key already in the file is kept. The file is written through a temp file, never replaced wholesale; `python3` is used, falling back to `jq`. The rest of `~/.claude` is Claude Code's own (credentials, history, projects, plugins) and is not touched.
 
 What the tracked file holds, and why:
 
@@ -55,7 +55,7 @@ What the tracked file holds, and why:
 - `env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`: the workflow's agents spawn subagents one level deep.
 - `permissions.allow`: the read-only commands every project uses (Claude Code's docs, `git log`, `gh api`, GitHub pages).
 - `extraKnownMarketplaces`, `enabledPlugins`: the `workflow` marketplace at `main`, auto-updated, and the Codex plugin; `workflow@workflow` and `codex@openai-codex` are on everywhere. `code-simplifier`, `context7`, `claude-md-management` and `claude-mem`, which the old `.claude` repository turned on, are set to `false`, not left out: the merge keeps keys it does not name, so on a `~/.claude` that survives a rebuild an old `true` would stay; a project that wants one turns it on in its own `.claude/settings.json`.
-- `pluginConfigs`: the workflow plugin's `owner`.
+- `pluginConfigs`: the workflow plugin's `owner`. Its `machine` option, the machine's name, is set on each machine and kept by the merge.
 - `statusLine`: the workflow plugin's status line.
 - `worktree`: background sessions without isolation; new worktrees from the remote's default branch.
 - `tui`, `theme`, `agentPushNotifEnabled`: the interface.

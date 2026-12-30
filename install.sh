@@ -247,12 +247,25 @@ if settings_file.exists():
     if not isinstance(payload, dict):
         sys.exit(f"{settings_file} is not a JSON object")
 
+def merge_all(current, new):
+    for key, value in new.items():
+        if isinstance(value, dict) and isinstance(current.get(key), dict):
+            merge_all(current[key], value)
+        else:
+            current[key] = value
+
+
 # An object is merged one level down; a scalar or a list is set; every
-# other key in the user settings is kept.
+# other key in the user settings is kept. pluginConfigs is merged at every
+# level, so an option set on this machine alone (the workflow plugin's
+# `machine`) is kept beside the tracked ones.
 for key, value in tracked.items():
     current = payload.get(key)
     if isinstance(value, dict) and isinstance(current, dict):
-        current.update(value)
+        if key == "pluginConfigs":
+            merge_all(current, value)
+        else:
+            current.update(value)
     else:
         payload[key] = value
 
@@ -276,7 +289,7 @@ PY
             | if ($new | type) != "object" then error("tracked settings are not a JSON object") else . end
             | reduce ($new | keys_unsorted[]) as $k (.;
                 if (.[$k] | type) == "object" and ($new[$k] | type) == "object"
-                then .[$k] += $new[$k]
+                then (if $k == "pluginConfigs" then .[$k] *= $new[$k] else .[$k] += $new[$k] end)
                 else .[$k] = $new[$k]
                 end)
         ' > "$tmp_file"; then
